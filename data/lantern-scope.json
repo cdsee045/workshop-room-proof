@@ -1,0 +1,27 @@
+{
+  "series": "lantern",
+  "kind": "scope",
+  "rows": {
+    "rule": {
+      "slot": "10:00-11:00",
+      "roomsPerWorkshop": 1,
+      "workshopsPerRoomLimit": 1,
+      "capacity": "seats >= people",
+      "equipment": "every item in needs must appear in has"
+    },
+    "workshops": [
+      "inks",
+      "marbling",
+      "stencils",
+      "zines",
+      "binding"
+    ],
+    "rooms": [
+      "atrium",
+      "bay",
+      "cove",
+      "dome",
+      "east"
+    ]
+  }
+}

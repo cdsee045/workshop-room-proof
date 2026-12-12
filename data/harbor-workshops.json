@@ -1,0 +1,41 @@
+{
+  "series": "harbor",
+  "kind": "workshops",
+  "rows": [
+    {
+      "id": "inks",
+      "people": 18,
+      "needs": [
+        "sink"
+      ]
+    },
+    {
+      "id": "marbling",
+      "people": 20,
+      "needs": [
+        "sink"
+      ]
+    },
+    {
+      "id": "stencils",
+      "people": 22,
+      "needs": [
+        "sink"
+      ]
+    },
+    {
+      "id": "zines",
+      "people": 25,
+      "needs": [
+        "screen"
+      ]
+    },
+    {
+      "id": "binding",
+      "people": 14,
+      "needs": [
+        "table"
+      ]
+    }
+  ]
+}

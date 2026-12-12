@@ -1,0 +1,25 @@
+{
+  "name": "workshop-room-proof",
+  "version": "1.0.0",
+  "description": "A pinned Knolo exercise in simultaneous workshop allocation",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test test/match.test.mjs && node run.mjs",
+    "rebuild": "node run.mjs --write",
+    "verify": "node run.mjs --verify",
+    "plan": "node run.mjs --plan"
+  },
+  "dependencies": {
+    "@knolo/box": "0.1.2",
+    "@knolo/cli": "6.2.11",
+    "@knolo/core": "6.2.5",
+    "@knolo/mcp": "0.2.4",
+    "@knolo/tools": "0.2.3",
+    "@modelcontextprotocol/client": "2.3.1"
+  }
+}

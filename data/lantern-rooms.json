@@ -1,0 +1,43 @@
+{
+  "series": "lantern",
+  "kind": "rooms",
+  "rows": [
+    {
+      "id": "atrium",
+      "seats": 24,
+      "has": [
+        "sink",
+        "screen"
+      ]
+    },
+    {
+      "id": "bay",
+      "seats": 22,
+      "has": [
+        "sink"
+      ]
+    },
+    {
+      "id": "cove",
+      "seats": 18,
+      "has": [
+        "sink"
+      ]
+    },
+    {
+      "id": "dome",
+      "seats": 30,
+      "has": [
+        "screen",
+        "table"
+      ]
+    },
+    {
+      "id": "east",
+      "seats": 24,
+      "has": [
+        "table"
+      ]
+    }
+  ]
+}

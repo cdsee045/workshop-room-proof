@@ -1,0 +1,34 @@
+{
+  "verified": {
+    "ok": true,
+    "version": "knolo-receipt-bundle-v1",
+    "type": "openclaw-knolo-query-v1",
+    "receiptId": "qr_16ca34412fe843248646146c",
+    "byteSha256": "ce4678d68c8e1aa455865f48b0aba2cd2982a35015a95832fc3950e39d778335",
+    "stateRoot": "sha256-68bf562743029c1a6887971de4eaff9913cfe08729c6b9b49960bd23f140a4d1",
+    "principal": "box:reader",
+    "redactedCaller": true,
+    "integrity": "record-and-replay",
+    "decision": "allow"
+  },
+  "citation": {
+    "version": "knolo-verified-answer-v1",
+    "bundleSha256": "sha256-2b29ac9566ee63103b959b00e07bcf6b176abd1d6a4819fbbf7b8ef4d1e71512",
+    "pack": {
+      "byteSha256": "ce4678d68c8e1aa455865f48b0aba2cd2982a35015a95832fc3950e39d778335",
+      "stateRoot": "sha256-68bf562743029c1a6887971de4eaff9913cfe08729c6b9b49960bd23f140a4d1"
+    }
+  },
+  "proof": {
+    "verdict": "impossible",
+    "workshops": [
+      "inks",
+      "marbling",
+      "stencils"
+    ],
+    "rooms": [
+      "atrium",
+      "bay"
+    ]
+  }
+}

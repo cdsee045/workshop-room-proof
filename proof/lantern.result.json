@@ -1,0 +1,32 @@
+{
+  "verified": {
+    "ok": true,
+    "version": "knolo-receipt-bundle-v1",
+    "type": "openclaw-knolo-query-v1",
+    "receiptId": "qr_10510d13b7024335b5e09219",
+    "byteSha256": "ce4678d68c8e1aa455865f48b0aba2cd2982a35015a95832fc3950e39d778335",
+    "stateRoot": "sha256-68bf562743029c1a6887971de4eaff9913cfe08729c6b9b49960bd23f140a4d1",
+    "principal": "box:reader",
+    "redactedCaller": true,
+    "integrity": "record-and-replay",
+    "decision": "allow"
+  },
+  "citation": {
+    "version": "knolo-verified-answer-v1",
+    "bundleSha256": "sha256-c7224247a0b96ab287010462c88a594f74514c1c9dcc9099a736deb1580684e8",
+    "pack": {
+      "byteSha256": "ce4678d68c8e1aa455865f48b0aba2cd2982a35015a95832fc3950e39d778335",
+      "stateRoot": "sha256-68bf562743029c1a6887971de4eaff9913cfe08729c6b9b49960bd23f140a4d1"
+    }
+  },
+  "proof": {
+    "verdict": "feasible",
+    "assignment": {
+      "stencils": "atrium",
+      "marbling": "bay",
+      "inks": "cove",
+      "zines": "dome",
+      "binding": "east"
+    }
+  }
+}
