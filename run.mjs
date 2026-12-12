@@ -1,5 +1,12 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, readFileSync, copyFileSync, rmSync } from 'node:fs';
+import {
+  readdirSync,
+  mkdtempSync,
+  mkdirSync,
+  readFileSync,
+  copyFileSync,
+  rmSync,
+} from 'node:fs';
 import { join, resolve } from 'node:path';
 import { mountKnowledgeImageV5 } from '@knolo/core';
 import { isolated, read, put, sha } from './lab.mjs';
@@ -8,21 +15,29 @@ import { decide } from './match.mjs';
 const option = process.argv[2];
 assert([undefined, '--write', '--verify', '--plan'].includes(option));
 const custom = option === '--plan';
-const [source, series, requested = '3'] = process.argv.slice(3);
+const [source, series, requested = '3', excerpt = '1600'] = process.argv.slice(3);
+const saved = option === '--verify' && source && resolve(source) !== resolve('proof');
 if (custom) {
   assert(
-    source && series && /^[a-z]{3,32}$/.test(series) && /^[1-3]$/.test(requested),
-    'Usage: npm run plan -- data lantern [1|2|3]'
+    source &&
+      series &&
+      /^[a-z]{3,32}$/.test(series) &&
+      /^[1-3]$/.test(requested) &&
+      /^\d+$/.test(excerpt) &&
+      Number(excerpt) >= 1 &&
+      Number(excerpt) <= 65536,
+    'Usage: npm run plan -- data lantern [1|2|3] [maxExcerptBytes]'
   );
 }
 const work = mkdtempSync(resolve('.replay-'));
 const { build, cli, withMcp } = isolated(work);
 const scenarios = custom
-  ? [{ name: series, query: series, limit: Number(requested) }]
+  ? [{ name: series, query: series, limit: Number(requested), bytes: Number(excerpt) }]
   : [
       { name: 'lantern', query: 'lantern', limit: 3, expected: 'feasible' },
       { name: 'harbor', query: 'harbor', limit: 3, expected: 'impossible' },
       { name: 'short', query: 'harbor', limit: 2, expected: 'abstain' },
+      { name: 'clipped', query: 'harbor', limit: 3, bytes: 365, expected: 'abstain' },
     ];
 
 function replay(dir, scenario, live) {
@@ -49,12 +64,15 @@ function replay(dir, scenario, live) {
   ]);
   if (live) {
     assert.deepEqual(
-      live.hits.map((h) => h.objectId),
-      receipt.returned.map((h) => h.objectId)
+      live.hits.map(({ objectId, start, end }) => ({ objectId, start, end })),
+      receipt.returned
     );
     for (const hit of live.hits) {
       const obj = image.objects.find((o) => o.id === hit.objectId);
-      assert.equal(hit.excerpt, Buffer.from(obj.bytes).toString('utf8'));
+      assert.equal(
+        hit.excerpt,
+        Buffer.from(obj.bytes.subarray(hit.start, hit.end)).toString('utf8')
+      );
     }
   }
   const proof = decide(image, receipt, query);
@@ -65,16 +83,30 @@ function replay(dir, scenario, live) {
   console.log(name, verified.integrity, JSON.stringify(proof));
 }
 
-async function capture() {
-  const pin = custom ? build(source, series) : build();
-  console.log(pin);
+function verifyPlan(dir) {
+  const files = readdirSync(dir).filter((file) => file.endsWith('.receipt.json'));
+  assert.equal(files.length, 1, 'Expected a single exported plan receipt');
+  const name = files[0].slice(0, -'.receipt.json'.length);
+  assert(/^[a-z]{3,32}$/.test(name), 'Expected a case name');
+  const limit = read(join(dir, files[0])).receipt.queryResult.plan.limit;
+  assert([1, 2, 3].includes(limit));
+  replay(dir, { name, query: name, limit });
+}
+
+async function search(pin, batch, bytes) {
+  const file = join(work, 'server.json');
+  put(file, { ...read(file), maxExcerptBytes: bytes });
   await withMcp(async (call) => {
     const status = await call('knolo_verify', { imageId: 'workshops' });
     assert.equal(status.results[0].valid, true);
     assert.equal(status.results[0].stateRoot, pin.stateRoot);
-    for (const scenario of scenarios) {
+    for (const scenario of batch) {
       const { name, query, limit } = scenario;
-      const live = await call('knolo_search', { imageIds: ['workshops'], query, limit });
+      const live = await call('knolo_search', {
+        imageIds: ['workshops'],
+        query,
+        limit,
+      });
       assert.equal(live.receipts.length, 1);
       cli(
         'receipt',
@@ -89,6 +121,19 @@ async function capture() {
       replay(work, scenario, live);
     }
   });
+}
+
+async function capture() {
+  const pin = custom ? build(source, series) : build();
+  console.log(pin);
+  // Excerpt limits belong to the MCP process. The image and the query stay fixed.
+  for (const bytes of new Set(scenarios.map((s) => s.bytes ?? 1600))) {
+    await search(
+      pin,
+      scenarios.filter((s) => (s.bytes ?? 1600) === bytes),
+      bytes
+    );
+  }
   if (custom) {
     const dir = mkdtempSync('plan-' + series + '-');
     copyResults(dir);
@@ -126,7 +171,8 @@ function copyResults(dir) {
 }
 try {
   if (option !== '--verify') await capture();
-  if (!custom && option !== '--write')
+  if (saved) verifyPlan(resolve(source));
+  else if (!custom && option !== '--write')
     for (const scenario of scenarios) replay(resolve('proof'), scenario);
 } finally {
   rmSync(work, { recursive: true, force: true });

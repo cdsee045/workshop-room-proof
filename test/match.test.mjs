@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { join, resolve } from 'node:path';
 import { mountKnowledgeImageV5 } from '@knolo/core';
-import { read } from '../lab.mjs';
+import { read, put } from '../lab.mjs';
 import { validate, evidence, decide, neighbors, solve, checkProof } from '../match.mjs';
 
 const image = mountKnowledgeImageV5(readFileSync('proof/workshops.v5'));
@@ -23,6 +25,47 @@ test('every workshop has an option in both cases, one seat changes feasibility',
   });
   no.rooms.find((r) => r.id === 'cove').seats++;
   assert.deepEqual(no, yes);
+});
+
+test('one missing byte changes the decision even with the same three hits', () => {
+  const full = receipt('harbor');
+  const clipped = receipt('clipped');
+  assert.deepEqual(clipped.queryResult, full.queryResult);
+  assert.deepEqual(clipped.authorization, full.authorization);
+  const expected = structuredClone(full.returned);
+  const scope = image.objects.find(
+    (o) => o.meta.path === 'skills/harbor-scope/SKILL.md'
+  );
+  const range = expected.find((r) => r.objectId === scope.id);
+  assert.equal(range.end, 366);
+  range.end--;
+  assert.deepEqual(clipped.returned, expected);
+  assert.equal(decide(image, full, 'harbor').verdict, 'impossible');
+  assert.equal(decide(image, clipped, 'harbor').verdict, 'abstain');
+});
+
+test('replay checks the requested plan and rejects a changed answer', (t) => {
+  const dir = mkdtempSync(resolve('.replay-test-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  for (const file of [
+    'workshops.v5',
+    'pin.json',
+    'harbor.receipt.json',
+    'harbor.result.json',
+  ]) {
+    copyFileSync(join('proof', file), join(dir, file));
+  }
+  const replay = () =>
+    execFileSync(process.execPath, ['run.mjs', '--verify', dir], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+  assert.match(replay().trim(), /^harbor record-and-replay .*impossible.*$/);
+  const file = join(dir, 'harbor.result.json');
+  const report = read(file);
+  report.proof.rooms.pop();
+  put(file, report);
+  assert.throws(replay, (err) => err.status > 0 && /AssertionError/.test(err.stderr));
 });
 
 test('no fallback to source files or to other hits in the image', () => {
@@ -113,7 +156,11 @@ test('every 3 by 3 graph agrees with a six-permutation oracle', () => {
     const bit = (i, j) => Boolean(mask & (1 << (i * 3 + j)));
     const data = {
       workshops: ids.map((id) => ({ id, people: 1, needs: [id] })),
-      rooms: ids.map((id, j) => ({ id, seats: 1, has: ids.filter((_, i) => bit(i, j)) })),
+      rooms: ids.map((id, j) => ({
+        id,
+        seats: 1,
+        has: ids.filter((_, i) => bit(i, j)),
+      })),
     };
     const oracle = permutations.some((p) => p.every((j, i) => bit(i, j)));
     const proof = solve(data);

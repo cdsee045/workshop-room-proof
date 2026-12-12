@@ -7,8 +7,9 @@ At a fictional print fair, a coordinator has five workshops and five rooms for t
 | [lantern](proof/lantern.result.json) | 3 | **Yes.** Inks takes Cove, Marbling takes Bay, Stencils takes Atrium, Zines takes Dome and Binding takes East. |
 | [harbor](proof/harbor.result.json) | 3 | **No.** Cove drops from 18 seats to 17. Inks, Marbling and Stencils all need a sink and can now use only Atrium or Bay. |
 | [harbor with limit 2](proof/short.result.json) | 2 | **Abstain.** The receipt verifies, but one required record is missing. |
+| [harbor with a 365-byte excerpt cap](proof/clipped.result.json) | 3 | **Abstain.** The last byte of the scope is missing. |
 
-The last row is the point of the exercise. A host should be able to decline a question even after a successful integrity check.
+The [full receipt](proof/harbor.receipt.json) and [clipped receipt](proof/clipped.receipt.json) have **identical query results**, including the same plan root, result root, three object IDs and authorization decision. Compare their `returned` ranges. The scope ends at byte 366 in one and byte 365 in the other. The host refuses to fill in the missing byte from the image. An agent caching an answer by result root alone would miss this distinction.
 
 ### Check the result by hand
 
@@ -32,7 +33,7 @@ npm run verify
 npm test
 ~~~
 
-`verify` replays the three shipped bundles and recomputes the answers from the returned byte ranges. Each `*.result.json` contains the CLI verify and cite output alongside the host's decision. To inspect one pair directly, run
+`verify` replays the four shipped bundles and recomputes the answers from the returned byte ranges. Each `*.result.json` contains the CLI verify and cite output alongside the host's decision. To inspect one pair directly, run
 
 ~~~sh
 node node_modules/@knolo/cli/bin/knolo.mjs receipt verify proof/harbor.receipt.json --pack proof/workshops.v5
@@ -55,7 +56,16 @@ npm run plan -- fair lantern 3
 npm run plan -- fair lantern 2
 ~~~
 
-Each run creates a separate `plan-lantern-*` directory with its own single-case image, pin, policy, receipt and result. Keep the case name consistent across filenames and records. Use a searchable lowercase word. The scope lists every room and workshop. A room must seat the group and provide every requested feature. Each workshop gets one room for the entire slot, and rooms cannot be shared. Only this model is supported. Keep each record within the server's 1,600-byte excerpt limit including its source header. Use public data only. Redaction retains the search text.
+Replay a saved directory with `npm run verify -- DIR`, replacing `DIR` with the path printed by the planner. Replay needs no source files. It checks the receipt against the supplied pin and image, recomputes the answer and compares it with the saved result.
+
+To try the one-byte boundary yourself, keep the hit limit at three and change the optional fourth argument, the MCP excerpt cap per hit.
+
+~~~sh
+npm run plan -- data harbor 3 366
+npm run plan -- data harbor 3 365
+~~~
+
+Each run creates a separate `plan-lantern-*` directory with its own single-case image, pin, policy, receipt and result. Keep the case name consistent across filenames and records. Use a searchable lowercase word. The scope lists every room and workshop. A room must seat the group and provide every requested feature. Each workshop gets one room for the entire slot, and rooms cannot be shared. Only this model is supported. A partial record triggers abstention. The default excerpt cap is 1,600 bytes including the source header. Use public data only. Redaction retains the search text.
 
 ## Where verification ends
 
